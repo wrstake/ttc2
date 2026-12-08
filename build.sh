@@ -8,4 +8,4 @@ xcrun --sdk iphoneos clang -isysroot "$sdk" -target arm64-apple-ios15.0 \
   -framework Foundation -framework UIKit -framework CoreGraphics -framework Photos \
   -install_name @rpath/TikTokCompatibility.dylib \
   src/MediaSave.m src/RegionMenu.m -o build/TikTokCompatibility.dylib
-xcrun lipo -verify_arch arm64 build/TikTokCompatibility.dylib
+xcrun lipo build/TikTokCompatibility.dylib -verify_arch arm64
