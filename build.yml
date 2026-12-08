@@ -1,0 +1,40 @@
+name: Build TikTok Media
+on:
+  workflow_dispatch:
+    inputs:
+      package_ipa:
+        description: Assemble the IPA with the pinned TikTokModIos 1.1.3 release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build media dylib
+        run: bash scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TikTokMedia-dylib
+          path: build/TikTokCompatibility.dylib
+          if-no-files-found: error
+      - name: Download pinned base and replace library
+        if: inputs.package_ipa
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --proto '=https' --proto-redir '=https' \
+            'https://github.com/trikesh32/TikTokModIos/releases/download/v1.1.3/TikTokModIos-47.6.0-1.1.3.ipa' \
+            -o "$RUNNER_TEMP/base.ipa"
+          python3 scripts/package.py "$RUNNER_TEMP/base.ipa" \
+            build/TikTokCompatibility.dylib build/TikTokMedia.ipa
+      - uses: actions/upload-artifact@v4
+        if: inputs.package_ipa
+        with:
+          name: TikTokMedia-IPA
+          path: build/TikTokMedia.ipa
+          if-no-files-found: error
