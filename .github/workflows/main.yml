@@ -1,0 +1,39 @@
+name: Build TikTok Media
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile media library
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p src scripts
+          cp MediaSave.m RegionMenu.m RegionMenu.h src/
+          cp build.sh package.py scripts/
+          bash scripts/build.sh
+
+      - name: Download base and assemble IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 \
+            'https://github.com/trikesh32/TikTokModIos/releases/download/v1.1.3/TikTokModIos-47.6.0-1.1.3.ipa' \
+            -o "$RUNNER_TEMP/base.ipa"
+          python3 scripts/package.py "$RUNNER_TEMP/base.ipa" \
+            build/TikTokCompatibility.dylib build/TikTokMedia.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TikTokMedia-IPA
+          path: build/TikTokMedia.ipa
+          if-no-files-found: error
